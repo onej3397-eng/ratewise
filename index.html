@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <title>Ratewise — Currency exchange rates</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19241f;
+      --muted: #7d8982;
+      --line: #e9ede8;
+      --green: #196b4d;
+      --green-dark: #15583f;
+      --mint: #eaf4ed;
+      --paper: #fff;
+      --canvas: #f6f7f4;
+      --shadow: 0 18px 55px rgba(27, 49, 37, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      height: 76px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 max(6.5vw, calc((100vw - 1160px) / 2)); background: rgba(255,255,255,.76);
+      border-bottom: 1px solid rgba(224,231,225,.8);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-weight: 750; letter-spacing: -.5px; font-size: 19px; }
+    .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; color: white; background: var(--green); border-radius: 11px; }
+    .nav { display: flex; align-items: center; gap: 32px; color: #637169; font-size: 13px; font-weight: 550; }
+    .nav a { color: inherit; text-decoration: none; }
+    .nav a:hover { color: var(--green); }
+    .live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; color: #39775a; background: #edf5ee; border-radius: 30px; font-size: 12px; font-weight: 650; }
+    .dot { width: 7px; height: 7px; background: #4caa76; border-radius: 50%; box-shadow: 0 0 0 3px rgba(76,170,118,.13); }
+    main { width: min(100% - 40px, 1040px); margin: 0 auto; }
+    .intro { text-align: center; padding: 66px 0 32px; }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: 1.5px; text-transform: uppercase; }
+    h1 { margin: 12px 0 10px; font-size: clamp(34px, 5vw, 49px); line-height: 1.08; letter-spacing: -2.2px; font-weight: 720; }
+    .intro p { margin: 0; color: var(--muted); font-size: 15px; }
+    .converter {
+      max-width: 810px; margin: 0 auto; background: var(--paper); border: 1px solid #edf0ec;
+      border-radius: 20px; box-shadow: var(--shadow); padding: 30px 34px 27px;
+    }
+    .card-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+    .card-heading h2 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
+    .card-heading span { color: #849088; font-size: 12px; }
+    .fields { display: grid; grid-template-columns: 1fr 48px 1fr; align-items: end; gap: 13px; }
+    .field-label { display: block; margin: 0 0 9px 2px; color: #7d8982; font-size: 11px; font-weight: 650; letter-spacing: .3px; }
+    .currency-box { min-width: 0; display: flex; height: 62px; align-items: center; gap: 12px; padding: 0 15px; border: 1px solid #e5eae5; background: #fff; border-radius: 12px; transition: border-color .15s, box-shadow .15s; }
+    .currency-box:focus-within { border-color: #74a88a; box-shadow: 0 0 0 3px rgba(25,107,77,.08); }
+    .currency-box input { min-width: 0; width: 100%; border: 0; outline: 0; color: var(--ink); font-size: 21px; font-weight: 650; letter-spacing: -.4px; background: transparent; }
+    .currency-box input::placeholder { color: #b0bab3; }
+    .currency-box select { max-width: 128px; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .swap-wrap { display: flex; justify-content: center; }
+    .swap {
+      width: 42px; height: 42px; margin-bottom: 10px; display: grid; place-items: center;
+      border: 1px solid #e7ebe7; border-radius: 50%; color: var(--green); background: white;
+      transition: transform .2s, background .2s;
+    }
+    .swap:hover { background: var(--mint); transform: rotate(180deg); }
+    .result { margin-top: 23px; padding: 19px 20px; background: #f5f8f5; border: 1px solid #edf1ed; border-radius: 12px; }
+    .result-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .result-label { color: #738078; font-size: 12px; }
+    .result-value { font-size: clamp(24px, 4vw, 32px); font-weight: 700; letter-spacing: -1px; overflow-wrap: anywhere; }
+    .rate-line { margin-top: 7px; color: #718078; font-size: 12px; }
+    .rate-line strong { color: #40554a; font-weight: 650; }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 17px; color: #87928b; font-size: 11px; }
+    .source { display: flex; align-items: center; gap: 7px; }
+    .refresh { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 4px 0; color: var(--green); background: transparent; font-size: 11px; font-weight: 650; }
+    .refresh:disabled { cursor: wait; opacity: .6; }
+    .message { min-height: 17px; margin-top: 8px; color: #ad4939; font-size: 12px; }
+    .section-row { display: flex; align-items: end; justify-content: space-between; margin: 56px 2px 17px; }
+    .section-row h2 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
+    .section-row p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .updated { color: #89938d; font-size: 11px; }
+    .p2p-rates { max-width: 810px; margin: 0 auto; }
+    .p2p-rates .section-row { margin-top: 38px; }
+    .p2p-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+    .p2p-card { padding: 19px; background: white; border: 1px solid #edf0ec; border-radius: 13px; }
+    .p2p-card span { display: block; color: #68766e; font-size: 12px; font-weight: 650; }
+    .p2p-card strong { display: block; margin-top: 10px; font-size: 23px; letter-spacing: -.7px; }
+    .p2p-card small { display: block; margin-top: 4px; color: #9aa39d; font-size: 10px; }
+    .p2p-note { margin: 12px 2px 0; color: #89938d; font-size: 11px; line-height: 1.6; }
+    .rates-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .rate-card { padding: 17px 17px 15px; background: white; border: 1px solid #edf0ec; border-radius: 13px; transition: transform .15s, box-shadow .15s; }
+    .rate-card:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(27,49,37,.06); }
+    .pair { display: flex; align-items: center; gap: 9px; color: #68766e; font-size: 12px; font-weight: 650; }
+    .pair-icon { display: grid; place-items: center; width: 29px; height: 29px; background: #f0f5f0; border-radius: 9px; color: var(--green); font-size: 11px; font-weight: 750; }
+    .pair-rate { margin-top: 14px; font-size: 19px; font-weight: 700; letter-spacing: -.6px; }
+    .pair-caption { margin-top: 3px; color: #9aa39d; font-size: 10px; }
+    .footnote { margin: 20px 0 64px; text-align: center; color: #9aa39d; font-size: 11px; line-height: 1.6; }
+    footer { border-top: 1px solid #e8ece7; padding: 21px 20px; color: #89938d; text-align: center; font-size: 11px; }
+    .loading { color: #9aa39d; }
+    @media (max-width: 680px) {
+      .topbar { height: 64px; padding: 0 20px; }
+      .nav { gap: 14px; }
+      .nav a { display: none; }
+      main { width: min(100% - 28px, 540px); }
+      .intro { padding: 46px 0 25px; }
+      .intro p { font-size: 13px; }
+      .converter { padding: 22px 18px 20px; border-radius: 16px; }
+      .fields { grid-template-columns: 1fr 38px 1fr; gap: 7px; }
+      .currency-box { height: 58px; gap: 6px; padding: 0 8px; }
+      .currency-box input { font-size: 16px; }
+      .currency-box select { max-width: 76px; font-size: 11px; }
+      .swap { width: 34px; height: 34px; }
+      .result { padding: 16px 14px; }
+      .card-foot { align-items: flex-start; flex-direction: column; }
+      .rates-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .p2p-grid { gap: 9px; }
+      .rate-card { padding: 14px 12px; }
+      .p2p-card { padding: 15px 12px; }
+      .section-row { margin-top: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Ratewise home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 8h15m0 0-3-3m3 3-3 3M20 16H5m0 0 3 3m-3-3 3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      ratewise
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#converter">Converter</a>
+      <a href="#popular">Popular rates</a>
+      <span class="live-pill"><span class="dot"></span>Rates at a glance</span>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="eyebrow">Currency, made clear</div>
+      <h1>Know what your money’s worth.</h1>
+      <p>Simple, up-to-date exchange rates for wherever life takes you.</p>
+    </section>
+
+    <section class="converter" id="converter" aria-labelledby="converter-title">
+      <div class="card-heading">
+        <h2 id="converter-title">Currency converter</h2>
+        <span>Live Bybit P2P for MMK</span>
+      </div>
+      <div class="fields">
+        <div>
+          <label class="field-label" for="amount">You have</label>
+          <div class="currency-box">
+            <input id="amount" type="number" min="0" step="any" value="1" inputmode="decimal" aria-label="Amount to convert">
+            <select id="from" aria-label="Convert from currency"></select>
+          </div>
+        </div>
+        <div class="swap-wrap">
+          <button class="swap" id="swap" type="button" aria-label="Swap currencies" title="Swap currencies">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3 3m-3-3 3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div>
+          <label class="field-label" for="to">You get</label>
+          <div class="currency-box">
+            <input id="converted" type="text" readonly aria-label="Converted amount" placeholder="—">
+            <select id="to" aria-label="Convert to currency"></select>
+          </div>
+        </div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div class="result-top">
+          <span class="result-label">Converted amount</span>
+          <strong class="result-value" id="result-value">—</strong>
+        </div>
+        <div class="rate-line" id="rate-line">Fetching the latest exchange rates…</div>
+      </div>
+      <div class="card-foot">
+        <span class="source"><span class="dot"></span><span id="status">Connecting to Bybit P2P…</span></span>
+        <button class="refresh" id="refresh" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m10.2-2A7.5 7.5 0 0 0 6.1 6.3L4 8m16 8-2.1 1.7A7.5 7.5 0 0 1 4.8 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Refresh P2P quotes
+        </button>
+      </div>
+      <div class="message" id="error" role="status"></div>
+    </section>
+
+    <section class="p2p-rates" aria-labelledby="p2p-title">
+      <div class="section-row">
+        <div>
+          <h2 id="p2p-title">Bybit P2P · USDT / MMK</h2>
+          <p>Top listed offers, shown in Myanmar kyat per USDT.</p>
+        </div>
+        <span class="updated" id="p2p-updated">Waiting for live quotes…</span>
+      </div>
+      <div class="p2p-grid">
+        <article class="p2p-card">
+          <span>Buy USDT with MMK</span>
+          <strong class="loading" id="buy-usdt-rate">Loading…</strong>
+          <small>MMK per USDT · Bybit sell-side ad</small>
+        </article>
+        <article class="p2p-card">
+          <span>Sell USDT for MMK</span>
+          <strong class="loading" id="sell-usdt-rate">Loading…</strong>
+          <small>MMK per USDT · Bybit buy-side ad</small>
+        </article>
+      </div>
+      <p class="p2p-note">USD↔MMK conversions use the matching Bybit USDT/MMK side, treating 1 USD as an approximate 1 USDT. USDT is not USD; P2P prices, payment methods, and advertiser limits vary.</p>
+    </section>
+
+    <section id="popular" aria-labelledby="popular-title">
+      <div class="section-row">
+        <div>
+          <h2 id="popular-title">Other reference rates</h2>
+          <p>Daily USD reference rates for Vietnamese dong, Thai baht, and Chinese yuan.</p>
+        </div>
+        <span class="updated" id="updated">Rates update daily</span>
+      </div>
+      <div class="rates-grid" id="rates-grid">
+        <article class="rate-card"><div class="pair"><span class="pair-icon">₫</span> USD / VND</div><div class="pair-rate loading">Loading…</div><div class="pair-caption">1 USD in Vietnamese dong</div></article>
+        <article class="rate-card"><div class="pair"><span class="pair-icon">฿</span> USD / THB</div><div class="pair-rate loading">Loading…</div><div class="pair-caption">1 USD in Thai baht</div></article>
+        <article class="rate-card"><div class="pair"><span class="pair-icon">¥</span> USD / CNY</div><div class="pair-rate loading">Loading…</div><div class="pair-caption">1 USD in Chinese yuan</div></article>
+      </div>
+      <p class="footnote">Reference rates are for informational purposes and may differ from rates offered by financial institutions.<br>Bybit P2P quotes refresh every 30 seconds while this page is open; other reference rates are sourced from ExchangeRate-API.</p>
+    </section>
+  </main>
+  <footer>© 2026 Ratewise · Clear rates, wherever you are.</footer>
+  <script>
+    (() => {
+      const amount = document.getElementById("amount");
+      const from = document.getElementById("from");
+      const to = document.getElementById("to");
+      const converted = document.getElementById("converted");
+      const resultValue = document.getElementById("result-value");
+      const rateLine = document.getElementById("rate-line");
+      const status = document.getElementById("status");
+      const updated = document.getElementById("updated");
+      const error = document.getElementById("error");
+      const refresh = document.getElementById("refresh");
+      const p2pUpdated = document.getElementById("p2p-updated");
+      const buyUsdtRateElement = document.getElementById("buy-usdt-rate");
+      const sellUsdtRateElement = document.getElementById("sell-usdt-rate");
+      let rates = {};
+      let buyUsdtRate = null;
+      let sellUsdtRate = null;
+      let p2pRequestInFlight = false;
+      let lastP2PUpdate = "";
+
+      const fallbackCurrencies = {
+        CNY: "Chinese Yuan", MMK: "Myanmar Kyat", THB: "Thai Baht", USD: "US Dollar", VND: "Vietnamese Dong"
+      };
+      const popularPairs = [["USD", "VND"], ["USD", "THB"], ["USD", "CNY"]];
+
+      function currencyOptions(list) {
+        const selectedFrom = from.value || "USD";
+        const selectedTo = to.value || "MMK";
+        [from, to].forEach((select, index) => {
+          const selected = index === 0 ? selectedFrom : selectedTo;
+          select.replaceChildren();
+          Object.entries(list).sort(([a], [b]) => a.localeCompare(b)).forEach(([code, name]) => {
+            const option = document.createElement("option");
+            option.value = code;
+            option.textContent = `${code} — ${name}`;
+            select.append(option);
+          });
+          if (list[selected]) select.value = selected;
+        });
+      }
+
+      function format(value, code) {
+        try {
+          return new Intl.NumberFormat(undefined, {
+            style: "currency", currency: code,
+            maximumFractionDigits: value < 1 ? 6 : 2
+          }).format(value);
+        } catch {
+          return `${value.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${code}`;
+        }
+      }
+
+      function getRate(base, quote) {
+        if (base === quote) return 1;
+        if (base === "MMK") {
+          if (buyUsdtRate === null) return null;
+          const quoteRate = quote === "USD" ? 1 : rates[quote];
+          return quoteRate ? quoteRate / buyUsdtRate : null;
+        }
+        if (quote === "MMK") {
+          if (sellUsdtRate === null) return null;
+          const baseRate = base === "USD" ? 1 : rates[base];
+          return baseRate ? sellUsdtRate / baseRate : null;
+        }
+        const baseRate = base === "USD" ? 1 : rates[base];
+        const quoteRate = quote === "USD" ? 1 : rates[quote];
+        if (!baseRate || !quoteRate) return null;
+        return quoteRate / baseRate;
+      }
+
+      function render() {
+        const amountValue = Number(amount.value);
+        const base = from.value;
+        const quote = to.value;
+        const rate = getRate(base, quote);
+        if (rate === null) {
+          converted.value = "";
+          resultValue.textContent = "—";
+          rateLine.textContent = "Rate unavailable for this currency pair.";
+          return;
+        }
+        const value = amountValue * rate;
+        converted.value = Number.isFinite(value) ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 8 }).format(value) : "";
+        resultValue.textContent = Number.isFinite(value) ? format(value, quote) : "—";
+        rateLine.textContent = `1 ${base} = ${format(rate, quote)} · 1 ${quote} = ${format(1 / rate, base)}`;
+      }
+
+      function renderPopular() {
+        document.querySelectorAll(".rate-card").forEach((card, index) => {
+          const [base, quote] = popularPairs[index];
+          const rate = getRate(base, quote);
+          const value = card.querySelector(".pair-rate");
+          value.classList.remove("loading");
+          value.textContent = rate === null ? "Unavailable" : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 }).format(rate);
+        });
+      }
+
+      function renderP2PRates() {
+        if (buyUsdtRate !== null) {
+          buyUsdtRateElement.classList.remove("loading");
+          buyUsdtRateElement.textContent = `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(buyUsdtRate)} MMK`;
+        }
+        if (sellUsdtRate !== null) {
+          sellUsdtRateElement.classList.remove("loading");
+          sellUsdtRateElement.textContent = `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(sellUsdtRate)} MMK`;
+        }
+        render();
+      }
+
+      async function fetchP2PQuote(side, signal) {
+        const response = await fetch("quotes.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tokenId: "USDT", currencyId: "MMK", side, size: "1", page: "1" }),
+          signal
+        });
+        if (!response.ok) throw new Error(`Bybit returned ${response.status}`);
+        const data = await response.json();
+        const items = data && data.ret_code === 0 && data.result && data.result.items;
+        if (!Array.isArray(items)) throw new Error("Bybit returned an invalid P2P response.");
+        const offer = items.find(item => item.status === 10 && Number.isFinite(Number(item.price)) && Number(item.price) > 0);
+        if (!offer) throw new Error(`Bybit has no active MMK offers for side ${side}.`);
+        return Number(offer.price);
+      }
+
+      async function loadBybitRates() {
+        if (p2pRequestInFlight) return;
+        p2pRequestInFlight = true;
+        refresh.disabled = true;
+        error.textContent = "";
+        status.textContent = "Updating Bybit P2P quotes…";
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        try {
+          const [buyRate, sellRate] = await Promise.all([
+            fetchP2PQuote("0", controller.signal),
+            fetchP2PQuote("1", controller.signal)
+          ]);
+          buyUsdtRate = buyRate;
+          sellUsdtRate = sellRate;
+          renderP2PRates();
+          const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date());
+          lastP2PUpdate = time;
+          status.textContent = `Bybit P2P live · updated ${time}`;
+          p2pUpdated.textContent = `Updated ${time} · refreshes every 30s`;
+        } catch (err) {
+          status.textContent = buyUsdtRate === null || sellUsdtRate === null
+            ? "Bybit P2P quotes unavailable"
+            : "Bybit P2P refresh failed · showing last quotes";
+          p2pUpdated.textContent = buyUsdtRate === null || sellUsdtRate === null
+            ? "Live quotes unavailable"
+            : `Refresh failed · last update ${lastP2PUpdate}`;
+          error.textContent = "Couldn’t refresh Bybit P2P quotes. Check your connection and try again.";
+          if (buyUsdtRate === null) {
+            buyUsdtRateElement.classList.remove("loading");
+            buyUsdtRateElement.textContent = "Unavailable";
+          }
+          if (sellUsdtRate === null) {
+            sellUsdtRateElement.classList.remove("loading");
+            sellUsdtRateElement.textContent = "Unavailable";
+          }
+          console.error("Failed to load Bybit P2P rates:", err);
+        } finally {
+          window.clearTimeout(timeout);
+          refresh.disabled = false;
+          p2pRequestInFlight = false;
+        }
+      }
+
+      async function loadRates() {
+        try {
+          const response = await fetch("https://open.er-api.com/v6/latest/USD");
+          if (!response.ok) throw new Error(`Rate service returned ${response.status}`);
+          const data = await response.json();
+          if (!data || data.result !== "success" || !data.rates || !data.time_last_update_utc) throw new Error("The rate service returned incomplete data.");
+          rates = data.rates;
+          render();
+          renderPopular();
+          const date = new Date(data.time_last_update_utc);
+          const readableDate = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(date);
+          updated.textContent = `Updated ${readableDate}`;
+        } catch (err) {
+          updated.textContent = "Reference rates unavailable";
+          document.querySelectorAll(".pair-rate").forEach(node => {
+            node.classList.remove("loading");
+            node.textContent = "Unavailable";
+          });
+          console.error("Failed to load reference currency rates:", err);
+        }
+      }
+
+      amount.addEventListener("input", render);
+      from.addEventListener("change", render);
+      to.addEventListener("change", render);
+      document.getElementById("swap").addEventListener("click", () => {
+        const previousFrom = from.value;
+        from.value = to.value;
+        to.value = previousFrom;
+        render();
+      });
+      refresh.addEventListener("click", loadBybitRates);
+      currencyOptions(fallbackCurrencies);
+      loadRates();
+      loadBybitRates();
+      window.setInterval(loadBybitRates, 30000);
+    })();
+  </script>
+</body>
+</html>
